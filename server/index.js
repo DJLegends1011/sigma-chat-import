@@ -1,6 +1,6 @@
 // Chat Import, server half: POST /import stores one chat file on one character through ctx.stores.chats,
 // so the write passes the store guards and reaches open tabs as a created chat.
-import { parseChatFile, cleanMessage, cleanHeader, nameFromFile, freeName } from './convert.js';
+import { parseChatFile, cleanMessage, cleanHeader, nameFromFile, freeName, otherCharacterOf } from './convert.js';
 
 // the app's JSON body limit is 50 MB (server/index.js express.json); a larger file is refused before parsing
 const MAX_TEXT_CHARS = 48 * 1024 * 1024;
@@ -29,6 +29,7 @@ export function register(router, ctx) {
         const { header, droppedKeys, droppedWorld } = cleanHeader(parsed.header, {
             clean,
             worldExists: name => Boolean(worlds.getWorld(db, name)),
+            firstSendDate: parsed.messages[0]?.send_date ?? null,
         });
         const name = freeName(nameFromFile(fileName), n => chats.chatNameTaken(db, charId, n));
         const messages = parsed.messages.map(cleanMessage);
@@ -36,7 +37,6 @@ export function register(router, ctx) {
         const { id } = chats.upsertChat(db, { charId, name, header, messages, imported: true });
 
         const cardName = character.card?.data?.name || character.name || '';
-        const fileChar = typeof parsed.header.character_name === 'string' ? parsed.header.character_name.trim() : '';
         return res.json({
             id,
             name,
@@ -45,7 +45,7 @@ export function register(router, ctx) {
             metadataDropped: droppedKeys,
             worldDropped: droppedWorld,
             // the file was written with another character: still imported, the reader is told
-            otherCharacter: fileChar && cardName && fileChar !== cardName ? fileChar : null,
+            otherCharacter: otherCharacterOf(parsed.header, messages, cardName),
         });
     });
 }

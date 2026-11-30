@@ -96,10 +96,10 @@ export function cleanMessage(msg) {
 /**
  * The header as stored: user/character names, the create date and the chat_metadata Sigma reads.
  * @param {object} header
- * @param {{ clean?: boolean, worldExists?: (name: string) => boolean }} opts
+ * @param {{ clean?: boolean, worldExists?: (name: string) => boolean, firstSendDate?: unknown }} opts
  * @returns {{ header: object, droppedKeys: string[], droppedWorld: string | null }}
  */
-export function cleanHeader(header, { clean = true, worldExists = () => false } = {}) {
+export function cleanHeader(header, { clean = true, worldExists = () => false, firstSendDate = null } = {}) {
     const meta = isObject(header.chat_metadata) ? header.chat_metadata : {};
     const kept = {};
     const droppedKeys = [];
@@ -117,10 +117,40 @@ export function cleanHeader(header, { clean = true, worldExists = () => false } 
         }
     }
     const out = { chat_metadata: kept };
-    if (typeof header.user_name === 'string') out.user_name = header.user_name;
-    if (typeof header.character_name === 'string') out.character_name = header.character_name;
-    if (header.create_date !== undefined && header.create_date !== null) out.create_date = header.create_date;
+    const userName = headerName(header.user_name);
+    const charName = headerName(header.character_name);
+    if (userName) out.user_name = userName;
+    if (charName) out.character_name = charName;
+    // a header without a date (newer ST writes none) dates the chat by its first message, not the import
+    const date = header.create_date ?? firstSendDate;
+    if (date !== undefined && date !== null && date !== '') out.create_date = date;
     return { header: out, droppedKeys, droppedWorld };
+}
+
+// newer ST writes "unused" for both header names, a placeholder rather than a name
+function headerName(v) {
+    const s = typeof v === 'string' ? v.trim() : '';
+    return s && s.toLowerCase() !== 'unused' ? s : '';
+}
+
+/**
+ * The character the chat was written with, when it isn't the one it is imported onto: the header's name,
+ * else the AI side's most frequent speaker. null when they match or nothing names one.
+ */
+export function otherCharacterOf(header, messages, cardName) {
+    const card = String(cardName || '').trim();
+    if (!card) return null;
+    let name = headerName(header?.character_name);
+    if (!name) {
+        const counts = new Map();
+        for (const m of messages) {
+            if (m.is_user || m.is_system) continue;
+            const n = typeof m.name === 'string' ? m.name.trim() : '';
+            if (n) counts.set(n, (counts.get(n) || 0) + 1);
+        }
+        name = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+    }
+    return name && name.toLowerCase() !== card.toLowerCase() ? name : null;
 }
 
 /** The chat's name from its file name: the extension dropped, trimmed, capped. */

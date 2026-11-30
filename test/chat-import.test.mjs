@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { parseChatFile, cleanMessage, cleanHeader, nameFromFile, freeName, KEPT_META_KEYS } from '../server/convert.js';
+import { parseChatFile, cleanMessage, cleanHeader, nameFromFile, freeName, otherCharacterOf, KEPT_META_KEYS } from '../server/convert.js';
 import { describeResult, summarize } from '../client/index.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -79,6 +79,22 @@ test('cleanHeader keeps the keys Sigma reads, drops the rest, and links only a l
     assert.ok(!('world_info' in whole.header.chat_metadata), 'a missing book is unlinked even with clean off');
     assert.deepEqual(whole.droppedKeys, []);
     assert.ok(KEPT_META_KEYS.every(k => typeof k === 'string'));
+});
+
+test('newer ST headers: "unused" names are dropped, the date comes from the first message', () => {
+    const h = { user_name: 'unused', character_name: 'unused', chat_metadata: { note_prompt: '' } };
+    const r = cleanHeader(h, { firstSendDate: 'March 13, 2026 9:54am' });
+    assert.ok(!('user_name' in r.header) && !('character_name' in r.header));
+    assert.equal(r.header.create_date, 'March 13, 2026 9:54am');
+    assert.equal(cleanHeader({ create_date: 'x', chat_metadata: {} }, { firstSendDate: 'y' }).header.create_date, 'x', 'the header date wins');
+});
+
+test('otherCharacterOf: the header name, else the AI side\'s main speaker; "unused" is not a name', () => {
+    const msgs = [{ name: 'Vanilla', is_user: false, mes: 'a' }, { name: 'Dee', is_user: true, mes: 'b' }, { name: 'Vanilla', is_user: false, mes: 'c' }];
+    assert.equal(otherCharacterOf({ character_name: 'unused' }, msgs, 'Narrator'), 'Vanilla');
+    assert.equal(otherCharacterOf({ character_name: 'unused' }, msgs, 'vanilla'), null);
+    assert.equal(otherCharacterOf({ character_name: 'Mira' }, msgs, 'Mira'), null);
+    assert.equal(otherCharacterOf({}, [{ name: 'Dee', is_user: true, mes: 'x' }], 'Mira'), null);
 });
 
 test('cleanMessage drops the store-reserved keys and stale picture ids, keeps the rest', () => {
@@ -167,6 +183,16 @@ test('in Σ: import stores the chat, cleans it, never replaces, and refuses what
         assert.match(card.body.error, /character card/);
         assert.equal((await ext('/import', 'POST', { charId: 'nope', fileName: 'a.jsonl', text: fixture })).status, 404);
         assert.equal((await ext('/import', 'POST', { charId: char.id, fileName: 'a.jsonl' })).status, 400);
+
+        // a newer-ST header ("unused", no date): the chat is dated by its first message, the names left unset
+        const newer = [JSON.stringify({ user_name: 'unused', character_name: 'unused', chat_metadata: {} }),
+            JSON.stringify({ name: 'Mira', is_user: false, mes: 'hi', send_date: 'March 13, 2026 9:54am' })].join('\n');
+        const n = ok(await ext('/import', 'POST', { charId: char.id, fileName: 'newer.jsonl', text: newer }));
+        assert.equal(n.otherCharacter, null);
+        const nc = ok(await s.api(`/chats/${n.id}`));
+        assert.equal(new Date(nc.createDate).getFullYear(), 2026);
+        assert.equal(new Date(nc.createDate).getMonth(), 2);
+        assert.notEqual(nc.userName, 'unused');
     } finally {
         await sigma.close();
     }

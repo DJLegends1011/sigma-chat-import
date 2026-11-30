@@ -79,6 +79,12 @@ test('cleanHeader keeps the keys Sigma reads, drops the rest, and links only a l
     assert.ok(!('world_info' in whole.header.chat_metadata), 'a missing book is unlinked even with clean off');
     assert.deepEqual(whole.droppedKeys, []);
     assert.ok(KEPT_META_KEYS.every(k => typeof k === 'string'));
+
+    const evil = JSON.parse('{"chat_metadata":{"__proto__":{"polluted":true},"note_prompt":"n"}}');
+    const safe = cleanHeader(evil, { clean: false });
+    assert.equal(Object.getPrototypeOf(safe.header.chat_metadata), Object.prototype);
+    assert.equal(safe.header.chat_metadata.polluted, undefined);
+    assert.ok(safe.droppedKeys.includes('__proto__'));
 });
 
 test('newer ST headers: "unused" names are dropped, the date comes from the first message', () => {

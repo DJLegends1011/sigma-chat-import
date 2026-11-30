@@ -3,7 +3,7 @@
     "name": "Chat Import",
     "version": "0.0.3",
     "author": "DJLegends",
-    "description": "Import SillyTavern chat files (.jsonl, or .json) onto a character from its menu, one chat at a time, without migrating the rest of your SillyTavern setup. Metadata other ST extensions left behind is dropped by default.",
+    "description": "Import SillyTavern chat files (.jsonl, or .json) onto a character from a chat card's menu in the chats view, without migrating the rest of your SillyTavern setup. Metadata other ST extensions left behind is dropped by default.",
     "requires": {
         "api": "2.11"
     },

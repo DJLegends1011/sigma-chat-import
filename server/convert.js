@@ -104,6 +104,8 @@ export function cleanHeader(header, { clean = true, worldExists = () => false, f
     const kept = {};
     const droppedKeys = [];
     for (const [k, v] of Object.entries(meta)) {
+        // an own __proto__ key from JSON.parse would hit the setter here, not be stored
+        if (k === '__proto__') { droppedKeys.push(k); continue; }
         if (!clean || KEPT_META_KEYS.includes(k)) kept[k] = v;
         else droppedKeys.push(k);
     }

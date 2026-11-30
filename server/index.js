@@ -31,10 +31,16 @@ export function register(router, ctx) {
             worldExists: name => Boolean(worlds.getWorld(db, name)),
             firstSendDate: parsed.messages[0]?.send_date ?? null,
         });
-        const name = freeName(nameFromFile(fileName), n => chats.chatNameTaken(db, charId, n));
         const messages = parsed.messages.map(cleanMessage);
-        // a free name, so this creates a chat and never replaces one
-        const { id } = chats.upsertChat(db, { charId, name, header, messages, imported: true });
+        let name;
+        let id;
+        try {
+            name = freeName(nameFromFile(fileName), n => chats.chatNameTaken(db, charId, n));
+            // a free name, so this creates a chat and never replaces one
+            ({ id } = chats.upsertChat(db, { charId, name, header, messages, imported: true }));
+        } catch (err) {
+            return res.status(422).json({ error: `the chat could not be stored: ${err.message}` });
+        }
 
         const cardName = character.card?.data?.name || character.name || '';
         return res.json({

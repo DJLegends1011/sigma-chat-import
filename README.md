@@ -4,7 +4,7 @@ A Project Σ extension that imports SillyTavern chat files onto a character, one
 
 ## Use
 
-1. Open a character's menu and choose **Import Chats**.
+1. In the chats view, right-click any chat of the character (long-press on a phone) and choose **Import Chats**. The files go onto that chat's character.
 2. Pick one or more `.jsonl` chat files. `.json` also works when it holds a chat: an array of message rows, or `{ "header": …, "messages": [...] }`.
 3. Each file becomes a new chat on that character, named after the file. If that name is taken, the chat is named `<name> (imported)`, and nothing is ever replaced. When you import a single file, it opens.
 

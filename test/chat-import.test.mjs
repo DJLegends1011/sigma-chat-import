@@ -193,6 +193,19 @@ test('in Σ: import stores the chat, cleans it, never replaces, and refuses what
         assert.equal(new Date(nc.createDate).getFullYear(), 2026);
         assert.equal(new Date(nc.createDate).getMonth(), 2);
         assert.notEqual(nc.userName, 'unused');
+
+        // the page: the verb sits on a chat card's menu (for a chat with a character), not the character menu
+        const page = await s.page();
+        try {
+            await page.boot();
+            const ids = acts => (acts || []).map(a => a.id || a.spec?.id).join(',');
+            const card = { chatId: n.id, charId: char.id, chat: { id: n.id, name: n.name, charId: char.id, charName: 'Mira', messageCount: 1, lastMesAt: null } };
+            assert.match(ids(page.host.actionsFor('chatCard', card)), /import-chats/);
+            assert.doesNotMatch(ids(page.host.actionsFor('chatCard', { ...card, charId: null })), /import-chats/);
+            assert.doesNotMatch(ids(page.host.actionsFor('character', { character: { id: char.id, name: 'Mira' } })), /import-chats/);
+        } finally {
+            page.close?.();
+        }
     } finally {
         await sigma.close();
     }

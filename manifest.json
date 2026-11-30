@@ -1,7 +1,7 @@
 {
     "id": "chat-import",
     "name": "Chat Import",
-    "version": "0.0.2",
+    "version": "0.0.3",
     "author": "DJLegends",
     "description": "Import SillyTavern chat files (.jsonl, or .json) onto a character from its menu, one chat at a time, without migrating the rest of your SillyTavern setup. Metadata other ST extensions left behind is dropped by default.",
     "requires": {
@@ -13,6 +13,6 @@
         "cleanMetadata": true
     },
     "contributes": [
-        "character.action"
+        "chat.card.action"
     ]
 }

@@ -1,4 +1,4 @@
-// Chat Import, client half: "Import Chats" on a character's menu picks .jsonl/.json chat files and hands
+// Chat Import, client half: "Import Chats" on a chat card's menu (the chats view) picks .jsonl/.json chat files and hands
 // each to the server half, which stores it on that character.
 
 let picker = null;
@@ -83,12 +83,13 @@ export default {
     init(ctx) {
         const importer = createImporter(ctx);
 
-        ctx.ui.addAction('character', {
+        // a chat card's menu in the chats view: the files land on that chat's character
+        ctx.ui.addAction('chatCard', {
             id: 'import-chats',
             label: 'Import Chats',
             icon: 'fa-file-import',
-            when: ({ character } = {}) => Boolean(character?.id),
-            run: ({ character }) => importer.pick(character),
+            when: ({ charId } = {}) => Boolean(charId),
+            run: ({ charId, chat }) => importer.pick({ id: charId, name: chat?.charName || '' }),
         });
 
         ctx.commands.register('import', async ({ charId, files } = {}) => {
